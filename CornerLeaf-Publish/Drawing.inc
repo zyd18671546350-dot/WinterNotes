@@ -19,7 +19,7 @@
 static NSRegularExpression *bullets(void) {
   static NSRegularExpression *r;
   if (!r)
-    r = [NSRegularExpression regularExpressionWithPattern:@"(?m)^[-*+•] (?!\\[[ xX]\\] )"
+    r = [NSRegularExpression regularExpressionWithPattern:@"(?m)^(?:    )*[-*+•] (?!\\[[ xX]\\] )"
                                                   options:0
                                                     error:nil];
   return r;
