@@ -366,7 +366,7 @@ static NSButton *icon(NSView *v, NSString *symbol, NSString *tip, SEL sel, CGFlo
     library.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
     library.titleVisibility = NSWindowTitleHidden;
     library.titlebarAppearsTransparent = YES;
-    library.title = @"角笺 · CornerLeaf";
+    library.title = @"WinterNotes";
     library.movableByWindowBackground = YES;
     library.releasedWhenClosed = NO;
     library.minSize = NSMakeSize(840, 430);
