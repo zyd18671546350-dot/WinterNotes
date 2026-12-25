@@ -91,7 +91,7 @@ static void style(NSTextView *v) {
       @"NotesMarker" : @YES,
       NSFontAttributeName : [NSFont monospacedSystemFontOfSize:16 weight:NSFontWeightRegular]
     }
-               range:m.range];
+               range:NSMakeRange(NSMaxRange(m.range)-2,2)];
   }
   for (NSTextCheckingResult *m in [checks() matchesInString:s options:0 range:all]) {
     [t addAttributes:@{
@@ -99,7 +99,7 @@ static void style(NSTextView *v) {
       NSForegroundColorAttributeName : NSColor.clearColor,
       NSFontAttributeName : [NSFont monospacedSystemFontOfSize:6.5 weight:NSFontWeightRegular]
     }
-               range:m.range];
+               range:NSMakeRange(NSMaxRange(m.range)-6,6)];
     if (NSMaxRange(m.range) == s.length || [s characterAtIndex:NSMaxRange(m.range)] == '\n') {
       [t addAttribute:NSFontAttributeName
                 value:[NSFont systemFontOfSize:14]
@@ -162,30 +162,103 @@ static void style(NSTextView *v) {
   else
     [super paste:sender];
 }
+// 每四个空格表示一级，纯文本备份也保留列表层次。
+static NSString *listPad(NSInteger level) {
+  return [@"" stringByPaddingToLength:4*level withString:@" " startingAtIndex:0];
+}
+static NSString *listNumber(NSInteger depth, NSInteger value) {
+  if (depth%2 == 0) return [NSString stringWithFormat:@"%ld. ",(long)value];
+  NSString *letters = @"";
+  do {
+    value--;
+    letters = [NSString stringWithFormat:@"%c%@",(int)('a'+value%26),letters];
+    value /= 26;
+  } while (value>0);
+  return [letters stringByAppendingString:@". "];
+}
+static NSTextCheckingResult *listHead(NSString *line) {
+  static NSRegularExpression *pattern;
+  if (!pattern) pattern = [NSRegularExpression regularExpressionWithPattern:@"^((?:    )*)([-+*•] (?:\\[[ xX]\\] )?|[0-9]+[.] |(?<=    )[a-z]+[.] )" options:0 error:nil];
+  return [pattern firstMatchInString:line options:0 range:NSMakeRange(0,line.length)];
+}
+- (BOOL)shiftList:(int)step {
+  NSRange selection = self.selectedRange;
+  NSString *s = self.string;
+  NSRange block = [s lineRangeForRange:selection];
+  NSUInteger end = NSMaxRange(block);
+  BOOL hasList = NO;
+  for (NSUInteger k=block.location; k<end;) {
+    NSRange row = [s lineRangeForRange:NSMakeRange(k,0)];
+    if (listHead([s substringWithRange:row])) { hasList=YES; break; }
+    k=NSMaxRange(row);
+  }
+  if (!hasList) return NO;
+  // 只更新相邻的列表，保留附件和正文样式。
+  while (block.location) {
+    NSRange prev=[s lineRangeForRange:NSMakeRange(block.location-1,0)];
+    if (!listHead([s substringWithRange:prev])) break;
+    block.location=prev.location;
+  }
+  while (end<s.length) {
+    NSRange row=[s lineRangeForRange:NSMakeRange(end,0)];
+    if (!listHead([s substringWithRange:row])) break;
+    end=NSMaxRange(row);
+  }
+  block.length=end-block.location;
+  NSMutableAttributedString *out=[[NSMutableAttributedString alloc]init];
+  NSMutableDictionary *counts=[NSMutableDictionary dictionary];
+  NSUInteger caret=selection.location,first=NSNotFound,last=0;
+  NSRange selectedRows=[s lineRangeForRange:selection];
+  for (NSUInteger k=block.location;k<end;) {
+    NSRange row=[s lineRangeForRange:NSMakeRange(k,0)];
+    NSString *line=[s substringWithRange:row];
+    BOOL chosen=NSLocationInRange(k,selectedRows);
+    if(chosen&&first==NSNotFound)first=out.length;
+    NSTextCheckingResult *m=listHead(line);
+    NSMutableAttributedString *part=[[self.textStorage attributedSubstringFromRange:row] mutableCopy];
+    if(m){
+      NSInteger depth=[m rangeAtIndex:1].length/4;
+      if(chosen)depth=MAX(0,depth+step);
+      NSString *mark=[line substringWithRange:[m rangeAtIndex:2]];
+      for(NSNumber *n in counts.allKeys)if(n.integerValue>depth)[counts removeObjectForKey:n];
+      if([mark hasSuffix:@". "]){
+        NSInteger num=[counts[@(depth)] integerValue]+1;
+        counts[@(depth)]=@(num);
+        mark=listNumber(depth,num);
+      }else [counts removeObjectForKey:@(depth)];
+      NSString *newHead=[listPad(depth) stringByAppendingString:mark];
+      if(chosen&&!selection.length)caret=block.location+out.length+newHead.length+MAX(0,(NSInteger)selection.location-(NSInteger)k-(NSInteger)m.range.length);
+      if(![newHead isEqual:[line substringWithRange:m.range]])
+        [part replaceCharactersInRange:m.range withAttributedString:[[NSAttributedString alloc]initWithString:newHead attributes:@{NSFontAttributeName:[NSFont systemFontOfSize:14]}]];
+    }else [counts removeAllObjects];
+    [out appendAttributedString:part];
+    if(chosen)last=out.length;
+    k=NSMaxRange(row);
+  }
+  if(![out.string isEqual:[s substringWithRange:block]])[self insertText:out replacementRange:block];
+  self.selectedRange=selection.length?NSMakeRange(block.location+first,last-first):NSMakeRange(caret,0);
+  return YES;
+}
+- (void)insertTab:(id)sender { if(![self shiftList:1])[super insertTab:sender]; }
+- (void)insertBacktab:(id)sender { if(![self shiftList:-1])[super insertBacktab:sender]; }
 - (void)insertNewline:(id)sender {
-  NSRange sel = self.selectedRange;
-  if (sel.length) {
-    [super insertNewline:sender];
+  NSRange sel=self.selectedRange;
+  if(sel.length){[super insertNewline:sender];return;}
+  NSRange row=[self.string lineRangeForRange:sel];
+  NSString *line=[self.string substringWithRange:row];
+  NSTextCheckingResult *m=listHead(line);
+  if(!m||sel.location<row.location+m.range.length){[super insertNewline:sender];return;}
+  NSInteger depth=[m rangeAtIndex:1].length/4;
+  if(![[[line substringFromIndex:m.range.length] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] length]){
+    if(depth)[self shiftList:-1];
+    else [self insertText:@"" replacementRange:NSMakeRange(row.location,m.range.length)];
     return;
   }
-  NSUInteger start = [self.string lineRangeForRange:sel].location;
-  NSString *line = [self.string substringWithRange:NSMakeRange(start, sel.location - start)];
-  NSRange r = [line rangeOfString:@"^([-*+] (\\[[ xX]\\] )?|[0-9]+[.] |• )"
-                          options:NSRegularExpressionSearch];
-  if (!r.length) {
-    [super insertNewline:sender];
-    return;
-  }
-  if (r.length == line.length) {
-    [self insertText:@"" replacementRange:NSMakeRange(start, r.length)];
-    return;
-  }
-  NSString *p = [line substringWithRange:r];
-  if (p.integerValue > 0)
-    p = [NSString stringWithFormat:@"%ld. ", (long)p.integerValue + 1];
-  else if ([p containsString:@"["])
-    p = @"- [ ] ";
-  [self insertText:[@"\n" stringByAppendingString:p] replacementRange:sel];
+  NSString *mark=[line substringWithRange:[m rangeAtIndex:2]];
+  BOOL ordered=[mark hasSuffix:@". "];
+  if([mark containsString:@"["])mark=@"- [ ] ";
+  [self insertText:[NSString stringWithFormat:@"\n%@%@",listPad(depth),mark] replacementRange:sel];
+  if(ordered)[self shiftList:0];
 }
 - (void)format:(id)sender {
   [self.window makeFirstResponder:self];
@@ -269,6 +342,12 @@ static void style(NSTextView *v) {
     NSString *line = lines[j];
     NSRange old = [line rangeOfString:@"^(#{1,3} |[-*+] (\\[[ xX]\\] )?|[0-9]+[.] )"
                               options:NSRegularExpressionSearch];
+    NSTextCheckingResult *head=listHead(line);
+    if(head){
+      old=head.range; NSInteger depth=[head rangeAtIndex:1].length/4;
+      if(i==4) prefix=listNumber(depth,j+1);
+      prefix=[listPad(depth) stringByAppendingString:prefix];
+    }
     NSString *replacement =
         old.length && [[line substringWithRange:old] isEqual:prefix] ? @"" : prefix;
     [updated replaceCharactersInRange:NSMakeRange(offset, old.length) withString:replacement];
