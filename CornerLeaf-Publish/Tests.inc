@@ -239,6 +239,64 @@ for (int j = 0; j < 3; j++) {
   if (!c->win.visible || !second->win.visible || old->win.visible)
     return 12;
 }
+for(Paper *v in @[paper,reader]){
+ if(v==reader){[browser all:nil];[library makeFirstResponder:v];}
+ else [test show];
+ [v insertText:@"1. 父项\n2. " replacementRange:NSMakeRange(0,v.string.length)];
+ [v doCommandBySelector:@selector(insertTab:)];
+ if(![v.string isEqual:@"1. 父项\n    a. "])return 71;
+ [v insertText:@"子项" replacementRange:v.selectedRange];
+ [v insertNewline:nil];if(![v.string hasSuffix:@"\n    b. "])return 72;
+ [v doCommandBySelector:@selector(insertBacktab:)];
+ if(![v.string hasSuffix:@"\n2. "])return 73;
+ [v insertText:@"- 买菜\n- 青菜\n- 豆腐" replacementRange:NSMakeRange(0,v.string.length)];
+ v.selectedRange=NSMakeRange(5,v.string.length-5);[v insertTab:nil];
+ if(![v.string isEqual:@"- 买菜\n    - 青菜\n    - 豆腐"])return 74;
+ [v insertBacktab:nil];if(![v.string isEqual:@"- 买菜\n- 青菜\n- 豆腐"])return 75;
+ [v insertText:@"- [ ] 备忘" replacementRange:NSMakeRange(0,v.string.length)];[v insertTab:nil];
+ NSRect task=[v circleRect:4];if(![v toggleAt:NSMakePoint(NSMidX(task),NSMidY(task))]||![v.string isEqual:@"    - [x] 备忘"])return 76;
+ [v insertNewline:nil];if(![v.string hasSuffix:@"\n    - [ ] "])return 77;
+ [v insertNewline:nil];if(![v.string hasSuffix:@"\n- [ ] "])return 78;
+ [v insertText:@"1. 基础\n2. 任意文字\n3. 末项" replacementRange:NSMakeRange(0,v.string.length)];
+ NSRange word=[v.string rangeOfString:@"任意文字"];
+ [v.textStorage addAttribute:NSFontAttributeName value:[NSFont boldSystemFontOfSize:21] range:word];
+ [v didChangeText];
+ v.selectedRange=NSMakeRange(word.location+1,2);
+ NSRange oldSelection=v.selectedRange;NSString *before=v.string.copy;
+ [v.undoManager removeAllActions];[v insertTab:nil];
+ if(![[v.string substringWithRange:v.selectedRange]isEqual:@"意文"])return 81;
+ NSFont *font=[v.textStorage attribute:NSFontAttributeName atIndex:v.selectedRange.location effectiveRange:NULL];
+ if(font.pointSize!=21||!([[NSFontManager sharedFontManager]traitsOfFont:font]&NSBoldFontMask))return 82;
+ [v.undoManager undo];
+ if(!NSEqualRanges(v.selectedRange,oldSelection)||![v.string isEqual:before])return 83;
+ [v.undoManager redo];[v insertBacktab:nil];
+ if(!NSEqualRanges(v.selectedRange,oldSelection)||![v.string isEqual:before])return 84;
+ v.selectedRange=NSMakeRange(word.location,0);[v insertTab:nil];[v deleteBackward:nil];
+ if(![v.string isEqual:before]||v.selectedRange.location!=word.location)return 85;
+ if(![v.insertionPointColor isEqual:NSColor.whiteColor])return 86;
+ v.selectedRange=NSMakeRange(NSMaxRange(word),0);
+ NSMenuItem*big=[NSMenuItem new];big.tag=20;[v chooseSize:big];[v insertTab:nil];
+ [v insertText:@"新" replacementRange:v.selectedRange];
+ if([[v.textStorage attribute:NSFontAttributeName atIndex:v.selectedRange.location-1 effectiveRange:NULL] pointSize]!=20)return 87;
+ [v insertText:@"- " replacementRange:NSMakeRange(0,v.string.length)];
+ [v chooseSize:big];[v insertTab:nil];
+ if(v.currentSize!=20)return 88;
+ [v insertText:@"一" replacementRange:v.selectedRange];
+ [v insertNewline:nil];[v insertTab:nil];[v insertText:@"二" replacementRange:v.selectedRange];
+ if([[v.textStorage attribute:NSFontAttributeName atIndex:v.selectedRange.location-1 effectiveRange:NULL] pointSize]!=20)return 89;
+ for(NSString *prefix in @[@"- ",@"    - ",@"1. ",@"    - [ ] ",@"- [x] "]){
+ [v insertText:[prefix stringByAppendingString:@"小 me 书 Context"] replacementRange:NSMakeRange(0,v.string.length)];
+ for(NSNumber *n in @[@14,@20,@16]){
+ v.selectedRange=NSMakeRange(0,v.string.length);big.tag=n.integerValue;[v chooseSize:big];[v syncSize];
+ if(v.currentSize!=big.tag||v.sizeButton.title.integerValue!=big.tag)return 90;
+ }
+ NSRect box=[v circleRect:prefix.length-([prefix containsString:@"["]?6:2)];
+ NSPoint mid=NSMakePoint(NSMidX(box),NSMidY(box));
+ if(([v taskAt:mid]!=nil)!=[prefix containsString:@"["])return 91;
+ mid.x+=18;if([v taskAt:mid])return 92;
+ }
+
+}
 if (getenv("CORNERLEAF_PREVIEW")) {
 #include "Showcase.inc"
 }
