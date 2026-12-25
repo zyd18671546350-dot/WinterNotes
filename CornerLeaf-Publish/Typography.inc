@@ -1,5 +1,5 @@
 static NSString *displayTitle(NSString *s) {
-  return [[s stringByReplacingOccurrencesOfString:@"(?m)^[-*+] \\[ \\] "
+  return [[s stringByReplacingOccurrencesOfString:@"(?m)^(?:    )*[-*+] \\[ \\] "
                                        withString:@"○  "
                                           options:NSRegularExpressionSearch
                                             range:NSMakeRange(0, s.length)]
@@ -9,7 +9,7 @@ static NSString *displayTitle(NSString *s) {
 static NSRegularExpression *checks(void) {
   static NSRegularExpression *re;
   if (!re)
-    re = [NSRegularExpression regularExpressionWithPattern:@"(?m)^[-*+] \\[[ xX]\\] "
+    re = [NSRegularExpression regularExpressionWithPattern:@"(?m)^(?:    )*[-*+] \\[[ xX]\\] "
                                                    options:0
                                                      error:nil];
   return re;
