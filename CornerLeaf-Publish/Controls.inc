@@ -1,20 +1,14 @@
-- (CGFloat)currentSize {
-  if (self.inputSize && !self.selectedRange.length)
-    return self.inputSize;
-  NSString *s = self.string;
-  NSUInteger k = self.selectedRange.location;
-  if (!s.length)
-    return bodySize(self.typingAttributes[NSFontAttributeName]);
-  if (k >= s.length)
-    k = s.length - 1;
-  NSRange line = [s lineRangeForRange:NSMakeRange(k, 0)];
-  while (k < NSMaxRange(line) &&
-         [[self.textStorage attribute:NSFontAttributeName atIndex:k effectiveRange:NULL]
-             pointSize] < 10)
-    k++;
-  if (k >= NSMaxRange(line))
-    k = MIN(self.selectedRange.location, s.length - 1);
-  return bodySize([self.textStorage attribute:NSFontAttributeName atIndex:k effectiveRange:NULL]);
+-(CGFloat)currentSize{
+ if(self.inputSize&&!self.selectedRange.length)return self.inputSize;
+ NSString*s=self.string;NSUInteger k=self.selectedRange.location;
+ if(!s.length)return bodySize(self.typingAttributes[NSFontAttributeName]);
+ if(k>=s.length)k=s.length-1;
+ NSRange line=[s lineRangeForRange:NSMakeRange(k,0)];
+ NSTextCheckingResult *head=listHead([s substringWithRange:line]);
+ if(head)k=MAX(k,line.location+head.range.length);
+ while(k<NSMaxRange(line)&&[self.textStorage attribute:@"NotesMarker" atIndex:k effectiveRange:NULL])k++;
+ if(k>=NSMaxRange(line)||[s characterAtIndex:k]=='\n')return self.inputSize?:14;
+ return bodySize([self.textStorage attribute:NSFontAttributeName atIndex:k effectiveRange:NULL]);
 }
 - (void)syncSize {
   self.sizeButton.title = [NSString stringWithFormat:@"%.0f", self.currentSize];
@@ -38,6 +32,7 @@
   [self syncSize];
 }
 - (void)bindSize:(NSButton *)b {
+  self.insertionPointColor = NSColor.whiteColor;
   self.sizeButton = b;
   [self syncSize];
   [NSNotificationCenter.defaultCenter addObserver:self
@@ -123,23 +118,34 @@
     }
   }
 }
-- (BOOL)toggleAt:(NSPoint)p {
-  for (NSTextCheckingResult *m in
-       [checks() matchesInString:self.string options:0 range:NSMakeRange(0, self.string.length)]) {
-    if (!NSPointInRect(p, NSInsetRect([self circleRect:NSMaxRange(m.range)-6], -2, -2)))
-      continue;
-    NSRange sel = self.selectedRange;
-    NSUInteger k = NSMaxRange(m.range)-3;
-    [self insertText:[self.string characterAtIndex:k] == ' ' ? @"x" : @" "
-        replacementRange:NSMakeRange(k, 1)];
-    self.selectedRange = sel;
-    [self setNeedsDisplay:YES];
-    return YES;
-  }
-  return NO;
+-(NSRect)taskHitRect:(NSTextCheckingResult*)m{
+ return NSInsetRect([self circleRect:NSMaxRange(m.range)-6],-2,-2);
 }
-- (void)mouseDown:(NSEvent *)e {
-  if (self.editable && [self toggleAt:[self convertPoint:e.locationInWindow fromView:nil]])
-    return;
-  [super mouseDown:e];
+-(NSTextCheckingResult*)taskAt:(NSPoint)p{
+ if(self.editable)for(NSTextCheckingResult*m in [checks() matchesInString:self.string options:0 range:NSMakeRange(0,self.string.length)])
+ if(NSPointInRect(p,[self taskHitRect:m]))return m;
+ return nil;
+}
+-(void)resetCursorRects{
+ [super resetCursorRects];
+ if(!self.editable)return;
+ for(NSTextCheckingResult*m in [checks() matchesInString:self.string options:0 range:NSMakeRange(0,self.string.length)]){
+ NSRect hit=NSIntersectionRect(self.visibleRect,[self taskHitRect:m]);
+ if(!NSIsEmptyRect(hit))[self addCursorRect:hit cursor:NSCursor.pointingHandCursor];
+ }
+}
+-(void)cursorUpdate:(NSEvent*)event{
+ if([self taskAt:[self convertPoint:event.locationInWindow fromView:nil]])[NSCursor.pointingHandCursor set];
+ else [super cursorUpdate:event];
+}
+-(BOOL)toggleAt:(NSPoint)p{
+ NSTextCheckingResult*m=[self taskAt:p];
+ if(m){
+ NSRange sel=self.selectedRange;NSUInteger k=NSMaxRange(m.range)-3;
+ [self insertText:[self.string characterAtIndex:k]==' '?@"x":@" " replacementRange:NSMakeRange(k,1)];self.selectedRange=sel;[self setNeedsDisplay:YES];return YES;
+ }return NO;
+}
+-(void)mouseDown:(NSEvent*)e{
+ if(self.editable&&[self toggleAt:[self convertPoint:e.locationInWindow fromView:nil]])return;
+ [super mouseDown:e];
 }
