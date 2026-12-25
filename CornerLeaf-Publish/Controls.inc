@@ -24,7 +24,7 @@
   NSInteger mode =
       [checks() firstMatchInString:text options:0 range:NSMakeRange(0, text.length)]    ? 5
       : [bullets() firstMatchInString:text options:0 range:NSMakeRange(0, text.length)] ? 3
-      : text.integerValue > 0 && [text containsString:@". "]                            ? 4
+      : [text rangeOfString:@"^ *(?:[0-9]+|[a-z]+)[.] " options:NSRegularExpressionSearch].length                            ? 4
                                                                                         : -1;
   for (FormatButton *b in ((NSStackView *)self.sizeButton.superview).arrangedSubviews) {
     BOOL on = b.tag == mode || (b.tag == 0 && self.boldMode);
@@ -91,16 +91,18 @@
   [super drawRect:dirty];
   for (NSTextCheckingResult *m in
        [bullets() matchesInString:self.string options:0 range:NSMakeRange(0, self.string.length)]) {
-    NSRect r = [self circleRect:m.range.location];
+    NSRect r = [self circleRect:NSMaxRange(m.range)-2];
     [NSColor.labelColor setFill];
-    [[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(r, 5.4, 5.4)] fill];
+    NSBezierPath *dot=[NSBezierPath bezierPathWithOvalInRect:NSInsetRect(r,5.4,5.4)];
+    if(((m.range.length-2)/4)%2){[NSColor.labelColor setStroke];dot.lineWidth=1;[dot stroke];}
+    else [dot fill];
   }
   for (NSTextCheckingResult *m in
        [checks() matchesInString:self.string options:0 range:NSMakeRange(0, self.string.length)]) {
-    NSRect r = [self circleRect:m.range.location];
+    NSRect r = [self circleRect:NSMaxRange(m.range)-6];
     if (!NSIntersectsRect(dirty, r))
       continue;
-    BOOL done = [self.string characterAtIndex:m.range.location + 3] != ' ';
+    BOOL done = [self.string characterAtIndex:NSMaxRange(m.range)-3] != ' ';
     NSBezierPath *ring = [NSBezierPath bezierPathWithOvalInRect:NSInsetRect(r, .8, .8)];
     if (done) {
       [NSColor.labelColor setFill];
@@ -124,10 +126,10 @@
 - (BOOL)toggleAt:(NSPoint)p {
   for (NSTextCheckingResult *m in
        [checks() matchesInString:self.string options:0 range:NSMakeRange(0, self.string.length)]) {
-    if (!NSPointInRect(p, NSInsetRect([self circleRect:m.range.location], -2, -2)))
+    if (!NSPointInRect(p, NSInsetRect([self circleRect:NSMaxRange(m.range)-6], -2, -2)))
       continue;
     NSRange sel = self.selectedRange;
-    NSUInteger k = m.range.location + 3;
+    NSUInteger k = NSMaxRange(m.range)-3;
     [self insertText:[self.string characterAtIndex:k] == ' ' ? @"x" : @" "
         replacementRange:NSMakeRange(k, 1)];
     self.selectedRange = sel;
