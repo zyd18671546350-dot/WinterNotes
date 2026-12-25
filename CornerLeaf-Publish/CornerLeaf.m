@@ -115,7 +115,7 @@ static void visitNote(id card);
   title.target = self;
   title.action = @selector(manage:);
   title.title = @"";
-  [title setAccessibilityLabel:@"角笺管理便签"];
+  [title setAccessibilityLabel:@"WinterNotes管理便签"];
   title.bordered = NO;
   title.alignment = NSTextAlignmentLeft;
   title.toolTip = @"单击管理便签 · 右键选图标 · ⌥ 单击切换下一款";
@@ -255,7 +255,7 @@ static void rebuild(void) {
       manager;
   [menu addItemWithTitle:@"收起卡片" action:@selector(fold:) keyEquivalent:@""].target = manager;
   [menu addItem:NSMenuItem.separatorItem];
-  [menu addItemWithTitle:@"退出角笺" action:@selector(terminate:) keyEquivalent:@""].target = NSApp;
+  [menu addItemWithTitle:@"退出WinterNotes" action:@selector(terminate:) keyEquivalent:@""].target = NSApp;
 }
 int main(int argc, char **argv) {
   @autoreleasepool {
@@ -324,8 +324,8 @@ int main(int argc, char **argv) {
                                      }];
     status = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
     status.button.image = [NSImage imageWithSystemSymbolName:@"square.stack"
-                                    accessibilityDescription:@"Notes"];
-    status.button.toolTip = @"角笺 · 单击管理，右键快捷操作";
+                                    accessibilityDescription:@"WinterNotes"];
+    status.button.toolTip = @"WinterNotes · 单击管理，右键快捷操作";
     status.button.target = manager;
     status.button.action = @selector(jump:);
     [status.button sendActionOn:NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp];
