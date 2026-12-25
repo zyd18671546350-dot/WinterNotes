@@ -1,10 +1,12 @@
-# 角笺 CornerLeaf
+# WinterNotes
 
 把待办贴在 Mac 的屏幕边上。**右上角收起，右下角展开。**
 
-角笺是一款用 AppKit 写的 macOS 桌面便签。每张便签都能单独置顶，文字和图片保存在本机。无需注册账号。
+WinterNotes 是一款用 AppKit 写的 macOS 桌面便签。每张便签都能单独置顶，文字和图片保存在本机。无需注册账号。
 
 [安装](#安装) · [快捷操作](#快捷操作) · [数据与备份](#数据与备份) · [查看源码](CornerLeaf-Publish)
+
+<p align="center"><img src="desktop-card.png" width="353" alt="WinterNotes 实际桌面卡片，带有飘雪圣诞树、待办圆圈和置顶按钮"></p>
 
 ## 收起、关闭，还是归档？
 
@@ -33,16 +35,16 @@
 目前提供源码安装，目标系统为 macOS 13 及以上。已在 Apple 芯片的 macOS 15.7 上测试。编译需要 Xcode 命令行工具，尚未安装时先运行 `xcode-select --install`。
 
 ```sh
-git clone https://github.com/zyd18671546350-dot/CornerLeaf.git
-cd CornerLeaf/CornerLeaf-Publish
+git clone https://github.com/zyd18671546350-dot/WinterNotes.git
+cd WinterNotes/CornerLeaf-Publish
 make run
 ```
 
 也可以在 GitHub 选择 **Code → Download ZIP**，解压后进入 `CornerLeaf-Publish` 源码目录运行 `make run`。
 
-**启动后去菜单栏找叠放卡片图标。** 角笺不在程序坞显示。单击菜单栏图标打开管理窗口，右键可以新建便签、收起卡片或退出。
+**启动后去菜单栏找叠放卡片图标。** WinterNotes 不在程序坞显示。单击菜单栏图标打开管理窗口，右键可以新建便签、收起卡片或退出。
 
-要把应用放进个人应用程序目录，先退出角笺，再运行 `make install`。以后可直接打开 `~/Applications/CornerLeaf.app`。本地构建使用临时签名，未经过 Apple 公证。
+要把应用放进个人应用程序目录，先退出 WinterNotes，再运行 `make install`。以后可直接打开 `~/Applications/WinterNotes.app`。本地构建使用临时签名，未经过 Apple 公证。
 
 ## 快捷操作
 
@@ -50,20 +52,20 @@ make run
 | --- | --- |
 | 点击图钉 | 在其他窗口上方保留当前卡片，再点一次取消 |
 | 点击字号数字 | 调整所选文字或接下来输入的字号 |
-| ⌘ N / ⌘ B / ⌘ W | 在角笺中新增便签、切换加粗或关闭当前窗口 |
+| ⌘ N / ⌘ B / ⌘ W | 在 WinterNotes 中新增便签、切换加粗或关闭当前窗口 |
 | ⌘ V | 将剪贴板里的文字或截图贴进便签 |
 | 列表中按回车 | 继续下一项，在空项再按一次退出列表 |
 
-如果右下角同时弹出「快速备忘录」，可前往「系统设置 → 桌面与程序坞 → 触发角」调整。角笺不会自行更改系统设置。
+如果右下角同时弹出「快速备忘录」，可前往「系统设置 → 桌面与程序坞 → 触发角」调整。WinterNotes 不会自行更改系统设置。
 
 ## 数据与备份
 
-正文保存在 `~/Library/Application Support/CornerLeaf/`。每张卡片同时保存纯文本和带格式的 RTFD 数据，后者以 `.rich` 结尾，包含粘贴的图片。应用优先加载富文本。文件夹、位置、图标等偏好使用 `org.cornerleaf.desktop` 域。
+为兼容旧版，正文仍保存在 `~/Library/Application Support/CornerLeaf/`。每张卡片同时保存纯文本和带格式的 RTFD 数据，后者以 `.rich` 结尾，包含粘贴的图片。应用优先加载富文本。文件夹、位置、图标等偏好使用 `org.cornerleaf.desktop` 域。
 
-备份前退出角笺，将以下两个命令的输出放在同一个安全位置。请为每次备份使用新目录。
+备份前退出 WinterNotes，将以下两个命令的输出放在同一个安全位置。请为每次备份使用新目录。
 
 ```sh
-backup=$(mktemp -d "$HOME/CornerLeaf-backup.XXXXXX")
+backup=$(mktemp -d "$HOME/WinterNotes-backup.XXXXXX")
 ditto "$HOME/Library/Application Support/CornerLeaf" "$backup/Notes"
 defaults export org.cornerleaf.desktop "$backup/Preferences.plist"
 echo "$backup"
@@ -75,6 +77,6 @@ echo "$backup"
 
 - `make test` 在独立临时目录运行界面测试，需要已登录的 Mac 图形桌面。
 - [贡献指南](CornerLeaf-Publish/CONTRIBUTING.md) 列出了源码入口、验证步骤和演示图生成方法。
-- [问题反馈](https://github.com/zyd18671546350-dot/CornerLeaf/issues) 请附系统版本、复现步骤和脱敏截图。
+- [问题反馈](https://github.com/zyd18671546350-dot/WinterNotes/issues) 请附系统版本、复现步骤和脱敏截图。
 
 本项目采用 [MIT 许可证](CornerLeaf-Publish/LICENSE)。项目文档的组织参考了 [Maccy](https://github.com/p0deje/Maccy)，图标绘制参考了 [Lucide](https://github.com/lucide-icons/lucide) 的小尺寸线条风格。
