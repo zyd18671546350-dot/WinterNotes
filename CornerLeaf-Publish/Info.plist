@@ -3,8 +3,8 @@
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>CornerLeaf</string>
 <key>CFBundleIdentifier</key><string>org.cornerleaf.desktop</string>
-<key>CFBundleName</key><string>CornerLeaf</string>
-<key>CFBundleDisplayName</key><string>角笺</string>
+<key>CFBundleName</key><string>WinterNotes</string>
+<key>CFBundleDisplayName</key><string>WinterNotes</string>
 <key>CFBundleShortVersionString</key><string>0.1.0</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>CFBundlePackageType</key><string>APPL</string>
