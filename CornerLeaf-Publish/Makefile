@@ -1,4 +1,4 @@
-APP := build/CornerLeaf.app
+APP := build/WinterNotes.app
 BIN := $(APP)/Contents/MacOS/CornerLeaf
 CFLAGS := -fobjc-arc -O2 -mmacosx-version-min=13.0 -framework Cocoa
 .PHONY: all run test install clean
@@ -15,10 +15,10 @@ run: all
 
 install: all
 	mkdir -p "$$HOME/Applications"
-	ditto $(APP) "$$HOME/Applications/CornerLeaf.app"
+	ditto $(APP) "$$HOME/Applications/WinterNotes.app"
 
 test: all
 	@d=$$(mktemp -d) && $(BIN) --test "$$d" && echo "测试通过 · 临时数据 $$d"
 
 clean:
-	rm -rf build/CornerLeaf.app
+	rm -rf build/WinterNotes.app
